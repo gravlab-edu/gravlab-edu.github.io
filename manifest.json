@@ -1,0 +1,20 @@
+{
+  "name": "GravLab Edu — Laboratorium Fisika Gravitasi 3D",
+  "short_name": "GravLab Edu",
+  "description": "Laboratorium virtual fisika gravitasi 3D untuk praktikum Gerak Jatuh Bebas, Medan Gravitasi, Hukum Kepler, dan Eksplorasi Antariksa NAT (mendukung mode offline).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "assets/GRAV-LAB EDU.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
