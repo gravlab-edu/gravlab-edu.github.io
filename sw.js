@@ -1,9 +1,9 @@
 /**
- * sw.js — Service Worker PWA GravLab Edu (Mode Offline Zona 3T + Live Graph v2)
+ * sw.js — Service Worker PWA GravLab Edu (Mode Offline Zona 3T + v4.5)
  * Posisi File: Grav-edu-lab/sw.js
  */
 
-const CACHE_NAME = "gravlab-edu-offline-v2";
+const CACHE_NAME = "gravlab-edu-offline-v3";
 
 const CORE_ASSETS = [
   "./",
@@ -13,7 +13,8 @@ const CORE_ASSETS = [
   "./assets/vendor/three.min.js",
   "./assets/vendor/OrbitControls.js",
   "./assets/GRAV-LAB EDU.jpg",
-  "./assets/GRAV-LAB EDU.png",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
   "./assets/bg_space.jpg",
   "./assets/physics_3d_data.json",
   "./assets/handbook_gravlab_edu.pdf",
@@ -41,7 +42,9 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
         CORE_ASSETS.map((url) =>
-          cache.add(new Request(url, { cache: "reload" })).catch(() => null)
+          fetch(new Request(url, { cache: "reload" }))
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
         )
       )
     )
@@ -66,14 +69,24 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
 
-  const url = new URL(req.url);
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (_) {
+    return;
+  }
+
+  // Abaikan protokol non-web (chrome-extension://, data:, blob:, dll.) agar tidak memicu error Cache.put
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return;
+  }
 
   // Jangan cegat permintaan API cloud (Firestore, Auth, Cloudflare Worker AI)
   if (BYPASS_HOSTS.some((host) => url.hostname.includes(host))) {
     return;
   }
 
-  // Untuk file kode & halaman di origin sendiri: Network-First agar pembaruan cepat masuk, fallback ke cache saat offline
+  // File kode & halaman di origin sendiri: Network-First, fallback ke cache saat offline
   const isSameOrigin = url.origin === self.location.origin;
   const isCodeOrDoc =
     req.mode === "navigate" ||
@@ -87,7 +100,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.status === 200 && res.type === "basic") {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy).catch(() => {}));
           }
           return res;
         })
@@ -98,7 +111,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Untuk aset statis lain (gambar, PDF, font, Three.js lokal): Cache-First
+  // Aset statis lain (gambar, PDF, ikon, Three.js lokal): Cache-First
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
@@ -106,7 +119,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy).catch(() => {}));
           }
           return res;
         })
